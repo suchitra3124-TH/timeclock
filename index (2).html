@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>สร้างไอคอน - ระบบบันทึกเวลาทำงาน</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f1f5f9; padding: 30px; text-align: center; }
+    .grid { display: flex; flex-wrap: wrap; gap: 24px; justify-content: center; margin: 24px 0; }
+    .item { background: #fff; padding: 16px; border-radius: 12px; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+    .item canvas { width: 128px; height: 128px; display: block; margin: 0 auto 10px; }
+    button { background: #1e3a8a; color: #fff; border: 0; padding: 10px 18px; border-radius: 8px; cursor: pointer; font-size: 15px; }
+    button:hover { background: #2563eb; }
+    #all { font-size: 17px; padding: 12px 26px; }
+  </style>
+</head>
+<body>
+  <h2>ไอคอน ระบบบันทึกเวลาทำงาน</h2>
+  <div class="grid" id="grid"></div>
+  <button id="all">ดาวน์โหลดทั้งหมด</button>
+
+  <script>
+    function drawIcon(size, rounded) {
+      const c = document.createElement('canvas');
+      c.width = c.height = size;
+      const x = c.getContext('2d');
+
+      // พื้นหลังไล่สี
+      const g = x.createLinearGradient(0, 0, size, size);
+      g.addColorStop(0, '#1e3a8a');
+      g.addColorStop(1, '#2563eb');
+      x.fillStyle = g;
+      if (rounded) {
+        x.beginPath();
+        x.roundRect(0, 0, size, size, size * 0.22);
+        x.fill();
+      } else {
+        x.fillRect(0, 0, size, size); // เต็มขอบ สำหรับ maskable / iOS
+      }
+
+      const cx = size / 2, cy = size / 2, R = size * 0.28;
+      x.strokeStyle = '#ffffff';
+      x.fillStyle = '#ffffff';
+      x.lineCap = 'round';
+
+      // หน้าปัด
+      x.lineWidth = size * 0.045;
+      x.beginPath();
+      x.arc(cx, cy, R, 0, Math.PI * 2);
+      x.stroke();
+
+      // ขีดบอกชั่วโมง
+      x.lineWidth = size * 0.018;
+      for (let i = 0; i < 12; i++) {
+        const a = i * Math.PI / 6;
+        const r1 = R * 0.75, r2 = R * 0.88;
+        x.beginPath();
+        x.moveTo(cx + Math.sin(a) * r1, cy - Math.cos(a) * r1);
+        x.lineTo(cx + Math.sin(a) * r2, cy - Math.cos(a) * r2);
+        x.stroke();
+      }
+
+      // เข็มนาฬิกา (10:10)
+      function hand(angleDeg, len, w) {
+        const a = angleDeg * Math.PI / 180;
+        x.lineWidth = w;
+        x.beginPath();
+        x.moveTo(cx, cy);
+        x.lineTo(cx + Math.sin(a) * len, cy - Math.cos(a) * len);
+        x.stroke();
+      }
+      hand(-55, R * 0.5, size * 0.045); // เข็มสั้น
+      hand(60, R * 0.68, size * 0.032); // เข็มยาว
+
+      // จุดกลาง
+      x.beginPath();
+      x.arc(cx, cy, size * 0.03, 0, Math.PI * 2);
+      x.fill();
+
+      return c;
+    }
+
+    const icons = [
+      { name: 'icon-192.png',          size: 192, rounded: true  },
+      { name: 'icon-512.png',          size: 512, rounded: true  },
+      { name: 'icon-maskable-512.png', size: 512, rounded: false },
+      { name: 'apple-touch-icon.png',  size: 180, rounded: false }
+    ];
+
+    function download(canvas, name) {
+      canvas.toBlob(function (blob) {
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+      }, 'image/png');
+    }
+
+    const grid = document.getElementById('grid');
+    const canvases = icons.map(function (ic) {
+      const cv = drawIcon(ic.size, ic.rounded);
+      const box = document.createElement('div');
+      box.className = 'item';
+      box.appendChild(cv);
+      const btn = document.createElement('button');
+      btn.textContent = ic.name;
+      btn.onclick = () => download(cv, ic.name);
+      box.appendChild(btn);
+      grid.appendChild(box);
+      return { cv, name: ic.name };
+    });
+
+    document.getElementById('all').onclick = function () {
+      canvases.forEach((it, i) => setTimeout(() => download(it.cv, it.name), i * 400));
+    };
+  </script>
+</body>
+</html>
